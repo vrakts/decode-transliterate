@@ -1,0 +1,41 @@
+{
+    "name": "Decode & Transliterate",
+    "short_name": "Transliterate",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#1E5AA8",
+    "theme_color": "#1E5AA8",
+    "description": "Decode HTML entities and transliterate Greek, Cyrillic and Armenian text to Latin.",
+    "orientation": "any",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "id": "./",
+    "lang": "en",
+    "categories": [
+        "utilities",
+        "productivity"
+    ]
+}
