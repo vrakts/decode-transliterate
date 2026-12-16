@@ -11,15 +11,18 @@ void main() {
     await tester.pumpWidget(const DecodeTransliterateApp());
 
     await tester.enterText(
-        find.byKey(const Key('input')), '&#1055&#1088&#1080&#1074&#1077&#1090');
+      find.byKey(const Key('input')),
+      '&#1055&#1088&#1080&#1074&#1077&#1090',
+    );
     await tester.pump();
 
     expect(resultText(tester), 'Privet');
     expect(find.text('Detected: Russian'), findsOneWidget);
   });
 
-  testWidgets('warns when the selected language does not match',
-      (tester) async {
+  testWidgets('warns when the selected language does not match', (
+    tester,
+  ) async {
     await tester.pumpWidget(const DecodeTransliterateApp());
 
     await tester.tap(find.byKey(const Key('language')));
@@ -31,8 +34,10 @@ void main() {
     await tester.pump();
 
     expect(resultText(tester), 'Привет');
-    expect(find.text('Text looks like Russian, but Greek is selected'),
-        findsOneWidget);
+    expect(
+      find.text('Text looks like Russian, but Greek is selected'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ESC clears the fields', (tester) async {

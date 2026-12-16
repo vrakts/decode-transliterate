@@ -1,4 +1,4 @@
-"""Generate the app icons (web and Android). Needs Pillow and DejaVu fonts."""
+"""Generate the app icons (web, Android and Windows). Needs Pillow and DejaVu fonts."""
 
 import os
 
@@ -57,6 +57,15 @@ def main():
         print("wrote", name)
 
     write_android_icons()
+    write_windows_icon()
+
+
+def write_windows_icon():
+    path = os.path.join(ROOT, "flutter_app", "windows", "runner", "resources", "app_icon.ico")
+    sizes = [16, 24, 32, 48, 64, 128, 256]
+    images = [draw_icon(size, False) for size in sizes]
+    images[-1].save(path, sizes=[(s, s) for s in sizes], append_images=images[:-1])
+    print("wrote windows icon")
 
 
 def write_android_icons():

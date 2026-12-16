@@ -15,8 +15,8 @@ class IncomingText {
 /// Talks to MainActivity.kt. Does nothing on platforms without it (web).
 class IncomingTextChannel {
   IncomingTextChannel({MethodChannel? channel})
-      : _channel =
-            channel ?? const MethodChannel('decode_transliterate/incoming_text');
+    : _channel =
+          channel ?? const MethodChannel('decode_transliterate/incoming_text');
 
   final MethodChannel _channel;
 
@@ -34,8 +34,9 @@ class IncomingTextChannel {
     });
 
     try {
-      final incoming =
-          _parse(await _channel.invokeMethod<Object?>('takeIncomingText'));
+      final incoming = _parse(
+        await _channel.invokeMethod<Object?>('takeIncomingText'),
+      );
       if (incoming != null) onText(incoming);
     } on MissingPluginException {
       // Not running on Android.

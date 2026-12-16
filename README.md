@@ -1,6 +1,7 @@
 # Decode Transliterate
 
 **Web app:** https://vrakts.github.io/decode-transliterate/ (installable, works offline)  
+**Windows:** portable zip in the [releases](https://github.com/vrakts/decode-transliterate/releases) (or the *decode-transliterate-windows* artifact of the CI runs)  
 **Android:** APK in the [releases](https://github.com/vrakts/decode-transliterate/releases) (or the *decode-transliterate-apk* artifact of the CI runs)
 
 Initially created for a custom-made ERP system that failed to correctly register the orders made from the website when customers used Google's Translate for the whole page to Russian
@@ -75,8 +76,9 @@ web app (PWA), an Android app and a Windows exe:
 
 • `dart_core/` — the decode / transliterate logic in pure Dart, plus a CLI.
   It gives the same results as the Python version (checked by its tests).  
-• `flutter_app/` — the Flutter app: web (PWA) and Android, with "Share" and
-  the text selection menu of other apps. Windows will follow.  
+• `flutter_app/` — the Flutter app: web (PWA), Android (with "Share" and
+  the text selection menu of other apps) and Windows (with the clipboard
+  watcher).  
 • `tool/generate_dart_tables.py` — regenerates the Dart tables and test
   cases from the Python version. CI fails if they are out of date.
 
