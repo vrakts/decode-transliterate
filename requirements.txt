@@ -1,2 +1,2 @@
-transliterate
-tkinterdnd2
+transliterate==1.10.2
+tkinterdnd2>=0.4
