@@ -5,4 +5,4 @@ venv/
 dist/
 build/
 *.exe
-*.spec
+*.spec.dart_tool/

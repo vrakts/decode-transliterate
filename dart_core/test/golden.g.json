@@ -1,0 +1,97 @@
+[
+  {
+    "input": "&#1055&#1088&#1080&#1074&#1077&#1090",
+    "lang": "ru",
+    "output": "Privet"
+  },
+  {
+    "input": "&amp;#1055;&amp;#1088;",
+    "lang": "ru",
+    "output": "Pr"
+  },
+  {
+    "input": "&#x41f;&#x440;&nbsp;&lt;test&gt;",
+    "lang": "ru",
+    "output": "Pr <test>"
+  },
+  {
+    "input": "Съешь же ещё этих мягких французских булок, да выпей чаю",
+    "lang": "ru",
+    "output": "S'esh' zhe esche etih mjagkih frantsuzskih bulok, da vypej chaju"
+  },
+  {
+    "input": "СЪЕШЬ ЖЕ ЕЩЁ ЭТИХ МЯГКИХ ФРАНЦУЗСКИХ БУЛОК",
+    "lang": "ru",
+    "output": "S'ESH' ZHE ESCHE ETIH MJAGKIH FRANTSUZSKIH BULOK"
+  },
+  {
+    "input": "Москва, ул. Ленина 5, кв. 12\nЩукинская",
+    "lang": "ru",
+    "output": "Moskva, ul. Lenina 5, kv. 12\nSchukinskaja"
+  },
+  {
+    "input": "Жовтий Їжак, Ґанок, Євген, м'ясо, Щастя",
+    "lang": "uk",
+    "output": "Zhovtyj Yizhak, Ganok, Yevhen, m'jaso, Shchastja"
+  },
+  {
+    "input": "ЖОВТИЙ ЇЖАК ҐАНОК ЄВГЕН ЩАСТЯ",
+    "lang": "uk",
+    "output": "ZHOVTYJ YIZHAK GANOK YEVHEN SHCHASTJA"
+  },
+  {
+    "input": "Θεσσαλονίκη, Ελληνικά, ψωμί, ξύλο, Αθήνα, Ευάγγελος",
+    "lang": "el",
+    "output": "Thessaloniki, Ellinika, psomi, xylo, Athina, Euangelos"
+  },
+  {
+    "input": "ΘΕΣΣΑΛΟΝΙΚΗ ΕΥΑΓΓΕΛΟΣ ΧΑΡΑ ΨΑΡΙ ΟΥΡΑΝΟΣ",
+    "lang": "el",
+    "output": "THESSALONIKI EUAGGELOS CHARA PSARI OURANOS"
+  },
+  {
+    "input": "ουρανός μπαμπάς ντομάτα γκρι αυτοκίνητο",
+    "lang": "el",
+    "output": "oyranos babas ntomata gkri autokinito"
+  },
+  {
+    "input": "Բարև Երևան, Հայաստան, ուրախ, Ուռի",
+    "lang": "hy",
+    "output": "Barev Erevan, Hajastan, urax, Uri"
+  },
+  {
+    "input": "ԵՐԵՎԱՆ ՀԱՅԱՍՏԱՆ",
+    "lang": "hy",
+    "output": "EREVAN HAJASTAN"
+  },
+  {
+    "input": "Москва Αθήνα Երևան Yerevan",
+    "lang": "auto",
+    "output": "Moskva Athina Erevan Yerevan"
+  },
+  {
+    "input": "Привіт, Київ",
+    "lang": "auto",
+    "output": "Pryvit, Kyyiv"
+  },
+  {
+    "input": "Hello world 123",
+    "lang": "auto",
+    "output": "Hello world 123"
+  },
+  {
+    "input": "Mixed Привет and Καλημέρα",
+    "lang": "auto",
+    "output": "Mixed Privet and Kalimera"
+  },
+  {
+    "input": "&eacute;t&eacute; &notit; &amp;amp; &#128512; &#0; &#x110000; &#150; &unknown;",
+    "lang": "auto",
+    "output": "été ¬it; & 😀 � � – &unknown;"
+  },
+  {
+    "input": "a&nbsp;b c d​e﻿",
+    "lang": "auto",
+    "output": "a b c de"
+  }
+]
