@@ -107,6 +107,41 @@ jobs:
         with:
           files: flutter_app/decode-transliterate.apk
 
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build windows --release
+      # Portable zip. The Visual C++ runtime DLLs are included (app-local),
+      # so it runs on PCs without the VC++ redistributable.
+      - name: Package
+        shell: pwsh
+        run: |
+          $release = "flutter_app/build/windows/x64/runner/Release"
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$env:WINDIR/System32/$dll" $release
+          }
+          Compress-Archive -Path "$release/*" -DestinationPath DecodeTransliterate-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decode-transliterate-windows
+          path: DecodeTransliterate-windows-x64.zip
+      - name: Attach to GitHub release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: DecodeTransliterate-windows-x64.zip
+
   # Needs Settings → Pages → Source: "GitHub Actions" in the repository.
   deploy-web:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
