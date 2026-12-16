@@ -41,7 +41,8 @@ The native side is `android/app/src/main/kotlin/.../MainActivity.kt`, the
 Dart side `lib/incoming_text.dart`.
 
 CI builds the APK on every push (artifact *decode-transliterate-apk*) and
-attaches it to the GitHub release when a `v*` tag is pushed.
+attaches it to the GitHub release when a `v*` tag is pushed or a release
+with a `v*` tag is published on GitHub.
 
 ### Release signing
 
@@ -70,7 +71,8 @@ flutter build windows --release
 The app is in `build/windows/x64/runner/Release` (`DecodeTransliterate.exe`
 with its DLLs and `data` folder: keep them together). CI packages it as a
 portable zip (artifact *decode-transliterate-windows*, also attached to the
-GitHub release for `v*` tags) with the Visual C++ runtime DLLs included.
+GitHub release for `v*` tags, pushed or published on GitHub) with the Visual
+C++ runtime DLLs included.
 
 Desktop extras, as in the Python version:
 
