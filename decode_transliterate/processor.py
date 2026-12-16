@@ -3,12 +3,14 @@ from .transliterator import transliterate_text
 
 
 def process_text(text: str, lang: str) -> str:
+    """
+    Decode HTML entities, then transliterate to Latin.
+    Raises ValueError for an unknown language code.
+    """
 
     if not text:
         return ""
 
     decoded = decode_html_entities(text)
 
-    result = transliterate_text(decoded, lang)
-
-    return result
+    return transliterate_text(decoded, lang)
