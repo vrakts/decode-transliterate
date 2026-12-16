@@ -12,20 +12,21 @@ List<MethodCall> fakeAndroid(Map<String, Object>? incoming) {
   final calls = <MethodCall>[];
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (call) async {
-    calls.add(call);
-    if (call.method == 'takeIncomingText') return incoming;
-    return null;
-  });
-  addTearDown(() => TestDefaultBinaryMessengerBinding
-      .instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, null));
+        calls.add(call);
+        if (call.method == 'takeIncomingText') return incoming;
+        return null;
+      });
+  addTearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null),
+  );
   return calls;
 }
 
 Future<void> pumpHome(WidgetTester tester) async {
-  await tester.pumpWidget(MaterialApp(
-    home: HomePage(incomingTextChannel: IncomingTextChannel()),
-  ));
+  await tester.pumpWidget(
+    MaterialApp(home: HomePage(incomingTextChannel: IncomingTextChannel())),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -61,11 +62,15 @@ void main() {
 
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      channel.name,
-      channel.codec.encodeMethodCall(const MethodCall(
-          'incomingText', {'text': '&#1055;&#1088;', 'canReplace': false})),
-      (_) {},
-    );
+          channel.name,
+          channel.codec.encodeMethodCall(
+            const MethodCall('incomingText', {
+              'text': '&#1055;&#1088;',
+              'canReplace': false,
+            }),
+          ),
+          (_) {},
+        );
     await tester.pump();
 
     expect(resultText(tester), 'Pr');

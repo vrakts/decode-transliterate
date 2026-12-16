@@ -1,14 +1,35 @@
+import 'dart:ui' show AppExitType;
+
 import 'package:decode_transliterate_core/decode_transliterate_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'clipboard_watcher.dart';
 import 'incoming_text.dart';
 
+bool get _isDesktop =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS);
+
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.incomingTextChannel});
+  const HomePage({
+    super.key,
+    this.incomingTextChannel,
+    this.readClipboard,
+    this.desktop,
+  });
 
   /// Text sent from other apps (Android). Created when not given.
   final IncomingTextChannel? incomingTextChannel;
+
+  /// Clipboard access for the desktop clipboard watcher (tests replace it).
+  final ClipboardReader? readClipboard;
+
+  /// Desktop features (clipboard watcher, Ctrl+Q). Defaults to the platform.
+  final bool? desktop;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -20,12 +41,22 @@ class _HomePageState extends State<HomePage> {
   String _result = '';
   String _status = '';
 
-  late final IncomingTextChannel? _incoming = widget.incomingTextChannel ??
+  late final IncomingTextChannel? _incoming =
+      widget.incomingTextChannel ??
       (IncomingTextChannel.isSupported ? IncomingTextChannel() : null);
 
   /// True while the text came from another app's selection menu and the
   /// result can be sent back to replace it.
   bool _canReplace = false;
+
+  late final bool _desktop = widget.desktop ?? _isDesktop;
+
+  /// Desktop: new clipboard text replaces the input (as in the Python app).
+  ClipboardWatcher? _watcher;
+  bool _watchClipboard = true;
+
+  late final AppLifecycleListener _lifecycle;
+  bool _windowFocused = true;
 
   static final Map<String, String> _langNames = {
     for (final entry in supportedLanguages.entries) entry.value: entry.key,
@@ -36,10 +67,28 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _input.addListener(_update);
     _incoming?.listen(_receive);
+
+    // On desktop the app is "inactive" while another window has the focus
+    // and "hidden" while minimized.
+    final state = WidgetsBinding.instance.lifecycleState;
+    _windowFocused = state == null || state == AppLifecycleState.resumed;
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) =>
+          _windowFocused = state == AppLifecycleState.resumed,
+    );
+
+    if (_desktop) {
+      _watcher = ClipboardWatcher(
+        onChanged: _clipboardChanged,
+        read: widget.readClipboard,
+      )..start();
+    }
   }
 
   @override
   void dispose() {
+    _watcher?.stop();
+    _lifecycle.dispose();
     _incoming?.dispose();
     _input.dispose();
     super.dispose();
@@ -60,7 +109,8 @@ class _HomePageState extends State<HomePage> {
     if (detected == null) return 'No Greek, Cyrillic or Armenian text found';
     if (_langCode == auto) return 'Detected: ${_langNames[detected]}';
 
-    final sameScript = detected == _langCode ||
+    final sameScript =
+        detected == _langCode ||
         {detected, _langCode}.containsAll(const ['ru', 'uk']);
     if (!sameScript) {
       return 'Text looks like ${_langNames[detected]}, '
@@ -73,6 +123,30 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     _input.text = incoming.text;
     setState(() => _canReplace = incoming.canReplace);
+  }
+
+  void _clipboardChanged(String text) {
+    // A copy made inside this window (e.g. part of the input) is not new
+    // text to process: don't overwrite what the user is editing.
+    if (_windowFocused || !mounted) return;
+    _input.text = text;
+  }
+
+  void _setWatchClipboard(bool value) {
+    setState(() => _watchClipboard = value);
+    _watcher?.enabled = value;
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    // Ctrl+Q quits. The physical key works with any keyboard layout (Greek too).
+    if (_desktop &&
+        event is KeyDownEvent &&
+        event.physicalKey == PhysicalKeyboardKey.keyQ &&
+        HardwareKeyboard.instance.isControlPressed) {
+      ServicesBinding.instance.exitApplication(AppExitType.required);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<void> _replace() async {
@@ -108,6 +182,8 @@ class _HomePageState extends State<HomePage> {
   Future<void> _copy() async {
     if (_result.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: _result));
+    // don't feed our own result back into the input
+    _watcher?.ignore(_result);
     if (mounted) _showMessage('Result copied');
   }
 
@@ -132,7 +208,9 @@ class _HomePageState extends State<HomePage> {
           'on Auto-detect, and copy the result.\n\n'
           'On Android, share text to the app or pick "Transliterate" in '
           'the text selection menu of any app.\n\n'
-          'ESC clears the fields.',
+          'On Windows, text you copy in other apps is picked up '
+          'automatically while "Watch clipboard" is on.\n\n'
+          'ESC clears the fields, Ctrl+Q quits (desktop).',
         ),
       ],
     );
@@ -143,11 +221,10 @@ class _HomePageState extends State<HomePage> {
     final theme = Theme.of(context);
 
     return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): _clear,
-      },
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clear},
       child: Focus(
         autofocus: true,
+        onKeyEvent: _onKey,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Decode & Transliterate'),
@@ -174,7 +251,8 @@ class _HomePageState extends State<HomePage> {
                       keyboardType: TextInputType.multiline,
                       decoration: InputDecoration(
                         labelText: 'Input',
-                        hintText: 'Paste text or HTML entities, '
+                        hintText:
+                            'Paste text or HTML entities, '
                             'e.g. &#1055;&#1088;&#1080;&#1074;&#1077;&#1090;',
                         alignLabelWithHint: true,
                         border: const OutlineInputBorder(),
@@ -207,6 +285,16 @@ class _HomePageState extends State<HomePage> {
                               ),
                           ],
                         ),
+                        if (_desktop)
+                          FilterChip(
+                            key: const Key('watch-clipboard'),
+                            label: const Text('Watch clipboard'),
+                            tooltip:
+                                'Put text copied in other apps '
+                                'into the input field',
+                            selected: _watchClipboard,
+                            onSelected: _setWatchClipboard,
+                          ),
                         if (_status.isNotEmpty)
                           Text(
                             _status,
