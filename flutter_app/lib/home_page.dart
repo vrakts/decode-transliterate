@@ -2,8 +2,13 @@ import 'package:decode_transliterate_core/decode_transliterate_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'incoming_text.dart';
+
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.incomingTextChannel});
+
+  /// Text sent from other apps (Android). Created when not given.
+  final IncomingTextChannel? incomingTextChannel;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -15,6 +20,13 @@ class _HomePageState extends State<HomePage> {
   String _result = '';
   String _status = '';
 
+  late final IncomingTextChannel? _incoming = widget.incomingTextChannel ??
+      (IncomingTextChannel.isSupported ? IncomingTextChannel() : null);
+
+  /// True while the text came from another app's selection menu and the
+  /// result can be sent back to replace it.
+  bool _canReplace = false;
+
   static final Map<String, String> _langNames = {
     for (final entry in supportedLanguages.entries) entry.value: entry.key,
   };
@@ -23,10 +35,12 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _input.addListener(_update);
+    _incoming?.listen(_receive);
   }
 
   @override
   void dispose() {
+    _incoming?.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -53,6 +67,17 @@ class _HomePageState extends State<HomePage> {
           'but ${_langNames[_langCode]} is selected';
     }
     return '';
+  }
+
+  void _receive(IncomingText incoming) {
+    if (!mounted) return;
+    _input.text = incoming.text;
+    setState(() => _canReplace = incoming.canReplace);
+  }
+
+  Future<void> _replace() async {
+    if (_result.isEmpty) return;
+    await _incoming?.replaceText(_result);
   }
 
   void _setLanguage(String? code) {
@@ -105,6 +130,8 @@ class _HomePageState extends State<HomePage> {
           'Greek, Russian, Ukrainian and Armenian text to Latin.\n\n'
           'Paste or type text in the input field, pick a language or leave it '
           'on Auto-detect, and copy the result.\n\n'
+          'On Android, share text to the app or pick "Transliterate" in '
+          'the text selection menu of any app.\n\n'
           'ESC clears the fields.',
         ),
       ],
@@ -210,6 +237,13 @@ class _HomePageState extends State<HomePage> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        if (_canReplace)
+                          FilledButton.icon(
+                            key: const Key('replace'),
+                            onPressed: _result.isEmpty ? null : _replace,
+                            icon: const Icon(Icons.find_replace),
+                            label: const Text('Replace text'),
+                          ),
                         FilledButton.icon(
                           onPressed: _result.isEmpty ? null : _copy,
                           icon: const Icon(Icons.copy),
