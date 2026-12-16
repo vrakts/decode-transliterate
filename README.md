@@ -84,6 +84,12 @@ web app (PWA), an Android app and a Windows exe:
 
 See the README in each folder for how to run and build.
 
+### Making a release
+
+Either push a tag (`git tag v1.3.0 && git push origin v1.3.0`) or publish a
+release on GitHub (Releases → Draft a new release, new tag `v1.3.0`). CI then
+attaches the Android APK and the Windows zip to the release.
+
 ---
 
 ## Test cyrillic word
