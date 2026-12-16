@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install transliterate==1.10.2 -r requirements-dev.txt
+      - name: Test
+        run: python -m pytest -q tests
+      - name: Dart tables are up to date
+        run: |
+          python tool/generate_dart_tables.py
+          git diff --exit-code -- dart_core
+
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Core (Dart) — analyze and test
+        working-directory: dart_core
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+      - name: App — analyze and test
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build web (PWA)
+        working-directory: flutter_app
+        run: >
+          flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
+          --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: flutter_app/build/web
+
+  # Needs Settings → Pages → Source: "GitHub Actions" in the repository.
+  deploy-web:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [python, flutter]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
