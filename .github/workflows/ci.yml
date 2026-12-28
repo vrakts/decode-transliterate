@@ -5,16 +5,44 @@ on:
     branches: [main]
     tags: ["v*"]
   # A release published on GitHub (Releases → Draft a new release) also gets
-  # the APK and the Windows zip attached.
+  # the APK, the Windows zip and the web zip attached.
   release:
     types: [published]
   pull_request:
+  # Actions → CI → Run workflow. With a version it also makes the release.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 1.3.1 (empty: only test and build)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  # The version is written in four files: they must agree with each other and,
+  # for a release, with the tag or the version typed in "Run workflow".
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions agree
+        id: check
+        env:
+          REQUESTED: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
+        # "1.3.1" and "v1.3.1" both give the tag v1.3.1.
+        run: |
+          python3 tool/check_version.py "$REQUESTED"
+          echo "tag=v${REQUESTED#v}" >> "$GITHUB_OUTPUT"
+      - name: Releases are made from main
+        if: github.event_name == 'workflow_dispatch' && inputs.version != '' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Choose the branch main in Run workflow to make a release."
+          exit 1
+
   python:
     runs-on: ubuntu-latest
     steps:
@@ -59,11 +87,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: flutter_app/build/web
+      # The same build with a relative base, so it works in any folder.
+      - name: Package web
+        run: |
+          cp -r flutter_app/build/web web-release
+          sed -i 's|<base href="[^"]*">|<base href="./">|' web-release/index.html
+          grep -q '<base href="./">' web-release/index.html
+          cd web-release && zip -qr ../DecodeTransliterate-web.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decode-transliterate-web
+          path: DecodeTransliterate-web.zip
 
   android:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
       HAS_RELEASE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
@@ -105,17 +142,9 @@ jobs:
         with:
           name: decode-transliterate-apk
           path: flutter_app/decode-transliterate.apk
-      - name: Attach to GitHub release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        # On a release event github.ref is the release's tag.
-        uses: softprops/action-gh-release@v2
-        with:
-          files: flutter_app/decode-transliterate.apk
 
   windows:
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -141,12 +170,32 @@ jobs:
         with:
           name: decode-transliterate-windows
           path: DecodeTransliterate-windows-x64.zip
-      - name: Attach to GitHub release (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        # On a release event github.ref is the release's tag.
-        uses: softprops/action-gh-release@v2
+
+  # Runs only for a v* tag, a published release or a version typed in "Run
+  # workflow", and only when everything above has passed.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
+    needs: [version, python, flutter, android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          files: DecodeTransliterate-windows-x64.zip
+          pattern: decode-transliterate-*
+          merge-multiple: true
+          path: files
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          # Keep the notes written by hand when published on GitHub.
+          generate_release_notes: ${{ github.event_name != 'release' }}
+          fail_on_unmatched_files: true
+          files: |
+            files/decode-transliterate.apk
+            files/DecodeTransliterate-windows-x64.zip
+            files/DecodeTransliterate-web.zip
 
   # Needs Settings → Pages → Source: "GitHub Actions" in the repository.
   deploy-web:

@@ -19,6 +19,10 @@ flutter build web --release --no-web-resources-cdn
 The output in `build/web` is a static site: serve it from any web server.
 When it is served from a sub-path, add `--base-href /sub-path/`.
 
+Releases include it ready to host (`DecodeTransliterate-web.zip`): unzip it in
+any folder of a web server. It does not run by opening `index.html` directly
+from disk, and offline use needs HTTPS (or `localhost`).
+
 `--no-web-resources-cdn` bundles CanvasKit instead of loading it from a CDN,
 so the installed app works offline. `web/sw.js` is the service worker that
 caches the app (Flutter's own `flutter_service_worker.js` only unregisters
