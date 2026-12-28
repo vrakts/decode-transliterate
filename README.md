@@ -1,6 +1,6 @@
 # Decode Transliterate
 
-**Web app:** https://vrakts.github.io/decode-transliterate/ (installable, works offline)  
+**Web app:** https://vrakts.github.io/decode-transliterate/ (installable, works offline; a copy to host yourself is in the releases)  
 **Windows:** portable zip in the [releases](https://github.com/vrakts/decode-transliterate/releases) (or the *decode-transliterate-windows* artifact of the CI runs)  
 **Android:** APK in the [releases](https://github.com/vrakts/decode-transliterate/releases) (or the *decode-transliterate-apk* artifact of the CI runs)
 
@@ -31,6 +31,10 @@ Small Python tool that:
 • Multi-line input, read-only result, resizable window  
 • Clipboard watcher can be turned off, ignores the app's own copies and the clipboard content at start-up  
 • CLI works without tkinter, reads from stdin and validates the language code  
+
+## New in v1.3.1
+
+• Releases include the web app as a zip, to host on your own server  
 
 ---
 
@@ -86,9 +90,17 @@ See the README in each folder for how to run and build.
 
 ### Making a release
 
-Either push a tag (`git tag v1.3.0 && git push origin v1.3.0`) or publish a
-release on GitHub (Releases → Draft a new release, new tag `v1.3.0`). CI then
-attaches the Android APK and the Windows zip to the release.
+1. Set the new version in `dart_core/lib/src/version.dart`,
+   `dart_core/pubspec.yaml`, `flutter_app/pubspec.yaml` (also raise the number
+   after `+`) and `decode_transliterate/__init__.py`, and merge it to `main`.
+2. Actions → CI → **Run workflow** on `main`, and type the version (e.g.
+   `1.3.1`). Leave it empty to only run the tests and builds.
+
+CI checks that the versions agree, runs the tests, builds everything and then
+creates the tag and the release with the Android APK, the Windows zip and the
+web zip. If anything fails, nothing is released. Pushing a tag
+(`git push origin v1.3.1`) does the same. For a release published by hand on
+GitHub, CI attaches the files to it.
 
 ---
 
